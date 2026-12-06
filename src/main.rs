@@ -7,11 +7,11 @@ use calculate::Calculate;
 
 use core::{cell::RefCell};
 use cortex_m::asm::delay;
-use crate::{keyboard::{KeyName::Number0, OTHER_OPERATOR_KEYS, UNARY_OPERATOR_KEYS}, stack::Stack};
+use crate::{keyboard::{ OTHER_OPERATOR_KEYS, UNARY_OPERATOR_KEYS}, stack::Stack}; //KeyName::Number0,
 
 use {defmt_rtt as _, panic_probe as _};
 
-use defmt::{info, println}; //enables info! for debugging;
+use defmt::{info}; //enables info! for debugging; //, println
 
 mod display;
 use display::DisplayStruct;
@@ -36,7 +36,7 @@ use embedded_graphics::pixelcolor::BinaryColor;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 
-use heapless::String;
+// use heapless::String;
 mod flash_led;
 use flash_led::FlashLed;
 
@@ -47,12 +47,12 @@ mod eng_fmt;
 
 mod line_edit;
 use line_edit::LineEdit;
-use line_edit::ResultValue;
+// use line_edit::ResultValue;
 // use line_edit::EDIT_LENGTH;
 
 // use portable_atomic::AtomicF64;
 
-use owo_colors::OwoColorize;
+// use owo_colors::OwoColorize;
 
 use st7565::GraphicsPageBuffer;
 use st7565::displays::DOGL128_6;
@@ -98,7 +98,7 @@ async fn main (_spawner: Spawner) {
     pico_led.set_level(Level::Low); // Turn off the LED after flashing
 
 
-    let mut state: State=State::Entry;
+    let mut state: State;//=State::Entry;
 
     let a0 = Output::new(p.PIN_27, Level::Low);   
     let display_config = spi::Config::default();
@@ -171,7 +171,7 @@ async fn main (_spawner: Spawner) {
 
     // flash_led::FlashLed::new()
     
-    let mut entry_mode = false;
+    // let mut entry_mode = false;
     pico_led.set_level(Level::Low);
     delay(30_000_000);
     pico_led.set_level(Level::High);
@@ -180,10 +180,10 @@ async fn main (_spawner: Spawner) {
 
     // ******************************************************************************************** //
     state = State::Calculating;
-    let mut orange_shift_active = false;    // Orange shift key is active
+    // let mut orange_shift_active = false;    // Orange shift key is active
 
     
-    'outer: loop{
+    loop{
         delay(1_000_000); //100E6 is about once per second
         let key = match keyboard.scan().await {
             Some(k) => k,
@@ -239,13 +239,13 @@ async fn main (_spawner: Spawner) {
             } else if OTHER_OPERATOR_KEYS.contains(key){
                 calculate.process_other_key(key)
             } else if key == KeyName::Enter{
-                let s = Stack::get_all();
+                // let s = Stack::get_all();
                 // info!("stack: x = {}, y = {}, z = {}, t = {}", s.0, s.1, s.2, s.3 );
                 Stack::push_x();
                 display.update_stack_display(None);
             } else if key == KeyName::Orange{
-                info!("key is Orange: about to call usd in main");
-                display.set_shift(orange_shift_active);
+                info!("key is Orange: about to call usd in main --------- MIGHT BE ISSUE HERE");
+                // display.set_shift(orange_shift_active);
                 display.update_stack_display(None);
             } else {
                 info!("Key: {} is not implemented yet", key)

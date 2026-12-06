@@ -38,10 +38,10 @@ pub struct LineEdit {
     pub line: String<EDIT_LENGTH>
 }
 
-pub enum ResultValue{
-    Float(f64),
-    Str(String<EDIT_LENGTH>),
-}
+// pub enum ResultValue{
+//     Float(f64),
+//     Str(String<EDIT_LENGTH>),
+// }
 
 impl LineEdit{
     pub fn new()->LineEdit{ 

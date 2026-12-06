@@ -6,9 +6,9 @@ use defmt::info;
 use crate::keyboard::{KeyName, OTHER_OPERATOR_KEYS};
 use crate::keyboard::{BINARY_OPERATOR_KEYS, UNARY_OPERATOR_KEYS};
 // use crate::keyboard::
-use libm::{ceil, acos, cos, exp, fabs, floor, fmod, log, log10, pow, round, asin, sin, sqrt, atan, tan};
+use libm::{/*ceil, */ acos, cos, exp, /*fabs, floor, fmod,*/ log, log10, pow, /*round,*/ asin, sin, sqrt, atan, tan};
 use crate::stack::Stack;
-use crate::stack::STACK;
+// use crate::stack::STACK;
 
 pub struct Calculate {//<'a>
     // orange: bool
@@ -27,58 +27,58 @@ impl <'a>Calculate{
         }
     }
 
-    pub fn rolldown(&mut self){
-       let mut stack  = Stack::get_all();
-        let x = stack.0;
-        stack.0 = stack.1;
-        stack.1 = stack.2;
-        stack.2 = stack.3;
-        stack.3 = x;
-        Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);  
-    }
-    pub fn pop(&mut self)->f64{
-       let mut stack  = Stack::get_all();
-        let x = stack.0;
-        stack.0 = stack.1;
-        stack.1 = stack.2;
-        stack.2 = stack.3;
-        Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);  
-        x
-    }
-    pub fn swap_xy(&mut self){
-        let mut stack  = Stack::get_all();
-        let x = stack.0;
-        stack.0 = stack.1;
-        stack.1 = x;
-        Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);   
-    }
+    // pub fn rolldown(&mut self){
+    //    let mut stack  = Stack::get_all();
+    //     let x = stack.0;
+    //     stack.0 = stack.1;
+    //     stack.1 = stack.2;
+    //     stack.2 = stack.3;
+    //     stack.3 = x;
+    //     Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);  
+    // }
+    // pub fn pop(&mut self)->f64{
+    //    let mut stack  = Stack::get_all();
+    //     let x = stack.0;
+    //     stack.0 = stack.1;
+    //     stack.1 = stack.2;
+    //     stack.2 = stack.3;
+    //     Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);  
+    //     x
+    // }
+    // pub fn swap_xy(&mut self){
+    //     let mut stack  = Stack::get_all();
+    //     let x = stack.0;
+    //     stack.0 = stack.1;
+    //     stack.1 = x;
+    //     Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);   
+    // }
 
 
-    // If value is Some(), push it onto the stack.
-    // otherwise, just push the stack, duplicating x into y
-    pub fn push(&mut self, value: Option<f64>){
-        // Take a value and push it onto the stack
+    // // If value is Some(), push it onto the stack.
+    // // otherwise, just push the stack, duplicating x into y
+    // pub fn push(&mut self, value: Option<f64>){
+    //     // Take a value and push it onto the stack
 
-        let mut stack  = Stack::get_all();
-        stack.3 = stack.2;
-        stack.2 = stack.1;
-        stack.1 = stack.0;
-        if value.is_some(){
-            stack.0 = value.unwrap();
-        }
-        Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);  
-    }
+    //     let mut stack  = Stack::get_all();
+    //     stack.3 = stack.2;
+    //     stack.2 = stack.1;
+    //     stack.1 = stack.0;
+    //     if value.is_some(){
+    //         stack.0 = value.unwrap();
+    //     }
+    //     Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);  
+    // }
 
-    // call this when number entering ends with the application of a function:
-    // It puts entered number in x, all else stays the same.
+    // // call this when number entering ends with the application of a function:
+    // // It puts entered number in x, all else stays the same.
 
-    pub fn enter(&mut self, value: Option<f64>){
-        let mut stack = Stack::get_all();
-         if value.is_some(){
-            stack.0 = value.unwrap();
-            Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);
-         }
-    }
+    // pub fn enter(&mut self, value: Option<f64>){
+    //     let mut stack = Stack::get_all();
+    //      if value.is_some(){
+    //         stack.0 = value.unwrap();
+    //         Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);
+    //      }
+    // }
 
     pub fn process_binary_operator(&mut self, key: KeyName){      // puts result on s tack
         info!("process_calculate_key: {}", key);    

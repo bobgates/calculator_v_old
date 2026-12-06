@@ -8,9 +8,9 @@ use enumset::{enum_set, EnumSet, EnumSetType};
 
 use crate::display::Annunciators;
 
-use crate::keyboard;
-use crate::display;
-use crate::keyboard::KeyName::{Orange, PlusMinus, XswapY};
+// use crate::keyboard;
+// use crate::display;
+// use crate::keyboard::KeyName::{Orange, PlusMinus, XswapY};
 // use crate::enum_dispatch;   - used for dynamic dispatch of enums, but not needed here YET
 
 // use std::ops::{Index, IndexMut};
@@ -142,6 +142,7 @@ pub struct Keyboard{
     rows: [Input<'static>; 8],
     cols: [Output<'static>; 6],
     shifted: bool,
+    // 
     current_key: Option<KeyName>,
     raw_key_state: Option<(usize, usize)>,
     annunciators: Annunciators,
@@ -159,9 +160,9 @@ impl Keyboard {
         }
     }
     
-    pub fn is_shifted(&self)->bool{
-        self.shifted
-    }
+    // pub fn is_shifted(&self)->bool{
+    //     self.shifted
+    // }
 
  //******************************************************************************** */
     pub async fn scan(&mut self) ->  Option<KeyName> {//Option<u8> {
@@ -195,7 +196,7 @@ impl Keyboard {
         info!(">>>>>>>>>>>>>>>>> Downcount=1, row: {}, col: {}", n_row, n_col);
 
         if self.raw_key_state == Some((n_row, n_col)){  // Waiting for key pressed to be released
-            self.raw_key_state = Some((n_row, n_col));
+            self.raw_key_state = Some((n_row, n_col));    
             return None;
         }
 
@@ -204,37 +205,44 @@ impl Keyboard {
         // Only one key is pressed, so we can identify it uniquely
         // if it is Orange, then set shifted
 
-            if (n_row, n_col) == (1,0) {                   // Orange key has been pressed     
+        if (n_row, n_col) == (1,0) && self.current_key != Some(KeyName::Orange) {                   // Orange key has been pressed     
 
-                self.shifted = !self.shifted;  
-                self.annunciators.set_shift(self.shifted);
-                match self.shifted{
-                    true => {info!("shifted is TRUE_____________TRUE")},
-                    false => {info!("Shifted is FALSE____________FALSE")}
-                }
-                info!("Shifted changed to {}", self.shifted);
+            self.shifted = !self.shifted;  
+            self.annunciators.set_shift(self.shifted);
+            match self.shifted{
+                true => {info!("shifted is TRUE_____________TRUE")},
+                false => {info!("Shifted is FALSE____________FALSE")}
             }
+            info!("Shifted changed to {}", self.shifted);
+            self.current_key = Some(KeyName::Orange);
+        } 
+
+        if self.current_key == Some(KeyName::Orange) {  // Waiting for key pressed to be released
+            // info!("Returning None - with key = {} => duplicate key", (KeyName::Orange));
+            return None; 
+        }
 
         // Then pick the keyboard mapping depending on
         // whether it is shifted or not
         let key = if self.shifted {
             info!("Fetching SHIFTED key__________________");
-            // self.shifted=false;
+            self.shifted=false;
             Some(SHIFTED_ROW_COL_MAP[n_row][n_col])
         } else {
             info!("Fetching UNSHIFTED key________________");        
             Some( ROW_COL_MAP[n_row][n_col])
         };
     
-        if self.current_key == key {
-            info!("Returning None - with key = {} => duplicate key", key);
-            return None; 
-        }
+
 
         if  key == Some(KeyName::Orange){
             info!("Returning None - key = Orange");
             return None;        // Need to unpress key before pressing again to get two keys
         } else {
+            if self.current_key == key {
+                info!("Returning None - duplicate key");
+                return None;        // Need to unpress key before pressing again to get two keys
+            }
             self.current_key = key;
             let k = if key == Some(KeyName::Orange) {info!("none"); None} else {key};   // Don't return the shift key
             info!("k: {}", k);

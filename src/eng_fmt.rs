@@ -146,7 +146,7 @@ macro_rules! format_dbg {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    // use super::*;
     #[test]
     fn test_2() {
         assert_eq!(2_f64.format_eng(None), String<EDIT_LENGTH>::from("2.00"));
