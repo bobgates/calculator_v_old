@@ -9,10 +9,8 @@
 
 */
 
+use core::f64;
 use defmt::info;
-// use embassy_rp::pio::program::InSource::X;
-use core::f64;//, todo};
-// use core::fmt::Write;
 use display_interface_spi::SPIInterface;
 
 use embassy_rp::gpio::Output;
@@ -28,14 +26,10 @@ use embedded_graphics::{
     primitives::{Line, PrimitiveStyle}
 };
 
-use heapless::{format, String}; 
-// use crate::display::DisplayLine::T;
-// use crate::keyboard::KeyName;
 use crate::eng_fmt::FormatEng;
+use heapless::{format, String}; 
 use crate::line_edit::{EDIT_LENGTH};
 
-// use crate::stack::STACK;
-use crate::stack::DISPLAY_STYLE;
 
 
 use st7565::displays::DOGL128_6;
@@ -43,8 +37,7 @@ pub use st7565::ST7565;
 use st7565::modes::GraphicsMode;
 
 use crate::stack::Stack;
-// use crate::State::Calculating;
-// use num_traits::float::FloatCore;
+use crate::stack::DISPLAY_STYLE;
 
 const NUMBER_BOTTOM: i32 = 62;
 const LABEL_BOTTOM: i32 = 61;
@@ -53,11 +46,6 @@ const NAME_LEFT: i32 = 1;
 const COLON_LEFT: i32 = 6;
 const NUM_LEFT: i32 = 15; 
 const NUM_WIDTH: i32 = 9;       // 9 for 9x18 font
-// const X_LABEL_BOTTOM: i32 = LABEL_BOTTOM;
-// const Y_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - LINE_SPACING;
-// const Z_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - 2*LINE_SPACING;
-// const T_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - 3*LINE_SPACING;
-// const T_NUM_BOTTOM: i32 = NUMBER_BOTTOM - 3*LINE_SPACING;
 
 // The HP42S has a 131x16 pixel display - two lines by 22 characters. They look something like 1.6x1, height to width
 // The characters are 5 pixels wide and 7 high. with 1 pixel x spacing.
@@ -81,30 +69,17 @@ pub enum DisplayLine{
     T,
 }
 impl DisplayStyle {
-    // fn to_letter(self, input: DisplayLine)->char{
-    //     match input {
-    //         DisplayLine::T => 'T',
-    //         DisplayLine::Z => 'Z',
-    //         DisplayLine::Y => 'Y',
-    //         DisplayLine::X => 'X',
-    //     }
-    // }
-
     fn fetch_all(&mut self) -> DisplayStyle{
         DisplayStyle::E(4)
     }
 }
-
-// #[derive(Copy, Clone)]
-// pub enum AngleType{
-//     Degrees//, Radians, Gradians
-// }
 
 #[derive(Copy, Clone)]
 pub struct Annunciators{
     shift: bool,
     // angle_type: AngleType
 }
+
 impl Annunciators {
     pub fn new()->Self {
         let shift = false;
@@ -120,16 +95,12 @@ impl Annunciators {
 // #[derive(Copy)]
 pub struct DisplayStruct <'a>{
     pub display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
-    // reset_pin: Output<'a>,
     font: MonoTextStyle<'a, BinaryColor>,
     stack_names_font: MonoTextStyle<'a, BinaryColor>,
     e_font: MonoTextStyle<'a, BinaryColor>,
     number_style: DisplayStyle,
-    // eline : Option<String<EDIT_LENGTH>>,
-    // state: crate::State,
     on: bool,
     annunciators: Annunciators,
-    // pub stack_view: &'a mut DisplayStackView,
 }
 
 impl <'a> DisplayStruct <'a>{
@@ -139,16 +110,18 @@ impl <'a> DisplayStruct <'a>{
                 stack_names_font: MonoTextStyle<'a, BinaryColor>,
                 e_font: MonoTextStyle<'a, BinaryColor>,
                 number_style: DisplayStyle,
-                // stack_ref: &'a mut Stack,
-                // stack_view: &'a mut DisplayStackView,
             ) -> Self {
         
         display.reset(&mut reset_pin, &mut Delay).unwrap();
 
-// info!("In display at startup");
-// info!("_____________________");
+info!("In display at startup");
+info!("_____________________");
 
-        display.flush().unwrap();       // Flushes internal buffer to the display
+        display.flush().unwrap();               // Flushes internal buffer to the display
+        display.set_display_on(true).unwrap();  // makes no difference whether 'true' is in or not
+ 
+         let _ = Text::new("Hello world", Point::new(0, 64), font).draw(&mut display);
+     
 
         let annunciators = Annunciators::new();
 
@@ -184,9 +157,9 @@ impl <'a> DisplayStruct <'a>{
 
 
 // This code can be in or out:
-        // let num_str: String<EDIT_LENGTH> =  format!("{}", "Power on").unwrap();//Format!("{}".num);
-        // let _ =Text::new(&num_str, Point::new(24, 18), self.font).draw(&mut self.display);
-        // self.display.flush().unwrap(); 
+        let num_str: String<EDIT_LENGTH> =  format!("{}", "Power on").unwrap();//Format!("{}".num);
+        let _ =Text::new(&num_str, Point::new(24, 18), self.font).draw(&mut self.display);
+        self.display.flush().unwrap(); 
     }
 
     pub fn is_on(&self)->bool{
@@ -245,9 +218,8 @@ impl <'a> DisplayStruct <'a>{
                 .draw(&mut self.display);
         }
 
-        let mut x_str: String<EDIT_LENGTH>;// = String::new();
+        let mut x_str: String<EDIT_LENGTH>;
         if entry_line.is_some(){ // We have a string already
-            // info!("--- in update_stack_display: entry_line is some: ");
             x_str = entry_line.unwrap();
             
             // for c in x_str.chars() {
@@ -258,7 +230,7 @@ impl <'a> DisplayStruct <'a>{
             x_str = num_to_string(ds, &st.0);
         }
         self.draw_one_line(Some(x_str),  DisplayLine::X );    
-        self.display.flush().unwrap();          
+        let _ =self.display.flush();          
         
     }
 
@@ -302,8 +274,9 @@ impl <'a> DisplayStruct <'a>{
     /// self.draw_one_line(Some(y_str),  DisplayLine::Y );   
     /// ```
     pub fn draw_one_line(&mut self, entry_line: Option<String<EDIT_LENGTH>>, target: DisplayLine){   
+        info!("In draw_one_line, entry_line is {}", entry_line.as_ref().map_or("None", |s| s));
         if entry_line.is_none(){
-            info!("entry_line is none in dislay.draw_one_line");
+            info!("entry_line is none in display.draw_one_line");
             return;
         }
 

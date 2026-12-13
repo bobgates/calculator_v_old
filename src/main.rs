@@ -28,7 +28,7 @@ use embassy_rp::spi;
 use embassy_rp::spi::{Blocking, Spi};// ClkPin, Config, MisoPin, MosiPin,
 
 
-use embedded_graphics::mono_font::ascii::{FONT_6X10, FONT_7X13, FONT_9X18};//, ,FONT_10X20 FONT_9X18_BOLD};
+use embedded_graphics::{Drawable, geometry::Point, mono_font::ascii::{FONT_6X10, FONT_7X13, FONT_9X18}, text::Text};//, ,FONT_10X20 FONT_9X18_BOLD};
 // use profont::PROFONT_14_POINT;
 use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::pixelcolor::BinaryColor;
@@ -108,12 +108,16 @@ async fn main (_spawner: Spawner) {
     let display_spi=SpiDeviceWithConfig::new(&spi_bus, Output::new(p.PIN_21, Level::High), display_config);
     let display_interface: SPIInterface<SpiDeviceWithConfig<'_, NoopRawMutex, Spi<'_, SPI0, Blocking>, Output<'_>>, Output<'_>> = SPIInterface::new(display_spi, a0);
     let mut page_buffer = GraphicsPageBuffer::new();
-    let display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'_, NoopRawMutex, embassy_rp::spi::Spi<'_, 
+    let mut display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'_, NoopRawMutex, embassy_rp::spi::Spi<'_, 
                 SPI0, embassy_rp::spi::Blocking>, Output<'_>>, Output<'_>>, DOGL128_6, GraphicsMode<'_, 128, 8>, 128, 64, 8> 
                 = st7565::ST7565::new(display_interface, DOGL128_6)
         .into_graphics_mode(&mut page_buffer);       
     let reset_pin = Output::new(p.PIN_28, Level::Low);
     let font = MonoTextStyle::new(&FONT_9X18, BinaryColor::On);
+
+    let _ = Text::new("Hello world", Point::new(0, 64), font).draw(&mut display);
+
+    
     
     let stacknames_font = MonoTextStyle::new(&FONT_7X13, BinaryColor::On);
     let e_font = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
@@ -130,6 +134,9 @@ async fn main (_spawner: Spawner) {
     );
 
     display.set_on(true);
+    display.update_stack_display(None);
+let _ = display.display.flush();
+    
 
 
     let mut keyboard = Keyboard::new(
@@ -156,7 +163,7 @@ async fn main (_spawner: Spawner) {
     // let mut _machine_state: State = State::Entry;
     // info!("before calculate");
     let mut calculate : Calculate = Calculate::new(); 
-    // info!("after calculate");
+    info!("after calculate");
 
     display.set_number_style(DisplayStyle::E(3));
     // info!("after calculate and set number style");

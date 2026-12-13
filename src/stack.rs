@@ -1,7 +1,12 @@
 // This file contains the Stack struct and its implementation. 
 // The Stack struct is used to manage the stack of numbers in the calculator. 
 // It provides methods to push and pop numbers from the stack, as well as to 
-// get the current state of the stack.  
+// get the current state of the stack. 
+// 
+// The Stack struct is purely functional. It has nothing to do with how the stack is
+// displayed.
+// The STACK itself is a static variable that is protected by a Mutex. 
+// This allows for safe concurrent access to the stack from multiple threads.
 
 use crate::display::DisplayStyle;
 // #[derive(Copy, Clone)]
@@ -66,16 +71,8 @@ pub fn set_lastx(lx: f64) {
     *value = lx;
 }
 
-// pub fn get_lastx()-> f64{
-//     let mut lx  = LAST_X.lock();//.fetch_all();      
-//     *lx
-// }
 
 impl Stack {
-    // pub fn new(x: f64, y: f64, z: f64, t: f64, changed: bool, index: usize)-> Stack{
-    //     STACK.lock();
-    //     Stack( x, y, z, t, changed, index )
-    //  }
 
      // Rolls the whole stack down and moves x into t position
      pub fn roll_down(){
@@ -87,17 +84,6 @@ impl Stack {
         stack.2 = stack.3;
         stack.3 = w;
      }
-    
-    // pub fn push( x: f64) {
-    //     let mut stack = STACK.lock();//.fetch_all();
-
-    //     stack.3 = stack.2;
-    //     stack.2 = stack.1;
-    //     stack.1 = stack.0;
-    //     stack.0 = x;
-    //     stack.4 = true;
-    //     // Leaves x in y and in x
-    // }
 
     pub fn push_x() {
         let mut stack = STACK.lock();//.fetch_all();
@@ -113,51 +99,22 @@ impl Stack {
     }
 
     pub fn set_x(x: f64){
-        let mut stack = STACK.lock();//.fetch_all();
+        let mut stack = STACK.lock();
         stack.0 = x;
     }
 
     pub fn get_x()->f64{
-        let stack = STACK.lock();//.fetch_all();
+        let stack = STACK.lock();
         stack.0 
     }
 
-    // pub fn enter_push( x: f64) {
-    //     let mut stack = STACK.lock();//.fetch_all();
-
-    //     stack.3 = stack.2;
-    //     stack.2 = stack.1;
-    //     stack.1 = x;
-    //     stack.0 = x;
-    //     stack.4 = true;
-    //     // Leaves x in y and in x
-    // }
-
-    // Pops and returns bottom, x, value
-    // pub fn pop(&mut self)-> f64 {
-    //     let mut stack = STACK.lock();//.fetch_all();
-
-    //     let temp = stack.0;
-    //     stack.0 = stack.1;
-    //     stack.1 = stack.2;
-    //     stack.2 = stack.3;
-    //     stack.4 = true;
-    //     // Leaves a in a and in z
-    //     temp
-    // }
-
-    // pub fn changed(&mut self)->bool{
-    //     let stack = STACK.lock();//.fetch_all();
-    //     stack.4
-    // }
-
     pub fn get_all() -> (f64, f64, f64, f64, bool, usize){
-        let stack = STACK.lock();//.fetch_all();
+        let stack = STACK.lock();
         (stack.0, stack.1, stack.2, stack.3, stack.4, stack.5)
     }
 
     pub fn set_all(x: f64, y: f64, z: f64, t: f64, changed: bool, index: usize){
-        let mut stack = STACK.lock();//.fetch_all();
+        let mut stack = STACK.lock();
         stack.0 = x;
         stack.1 = y;
         stack.2 = z;
@@ -173,41 +130,5 @@ impl Stack {
         stack.1 = temp;
         Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);
     }
-
-
-
-    // pub fn do_operator<F>(a:f64, b:f64, operator: F)->F 
-    // where 
-    //     F: Fn(f64, f64)->f64,
-    //     {
-    //         operator(a, b)
-    //     }
-    // }
-
-
-    //     let mut stack = Stack::fetch_all();
-    //     stack.0 = operator(stack.1, stack.0);
-    //     stack.1 = stack.2;
-    //     stack.2 = stack.3;
-    //     Stack::set_all(stack.0, stack.1, stack.2, stack.3, true, stack.5);
-    // }
-
-    // pub fn swapx_with_new_y(&mut self, new_y: f64){
-    //     let mut stack = STACK.lock().fetch_all();
-
-    //     stack.0 = stack.1;
-    //     stack.1 = new_y;
-    // }
-
-
-    // pub fn get_x(&mut self)->f64{        
-    //     let stack = STACK.lock().fetch_all();
-    //     return stack.0;
-    // }
-    
-    // pub fn get_y(&mut self)->f64{
-    //     let stack = STACK.lock().fetch_all();
-    //     return stack.1;
-    // }
 
 }
