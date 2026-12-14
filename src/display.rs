@@ -94,7 +94,7 @@ impl Annunciators {
 // #[derive(EnumSetType, Debug, Format)]
 // #[derive(Copy)]
 pub struct DisplayStruct <'a>{
-    pub display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
+    pub screen: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
     font: MonoTextStyle<'a, BinaryColor>,
     stack_names_font: MonoTextStyle<'a, BinaryColor>,
     e_font: MonoTextStyle<'a, BinaryColor>,
@@ -104,7 +104,7 @@ pub struct DisplayStruct <'a>{
 }
 
 impl <'a> DisplayStruct <'a>{
-    pub fn new(mut display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
+    pub fn new(mut screen: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
                 mut reset_pin: Output<'a>, 
                 font: MonoTextStyle<'a, BinaryColor>,
                 stack_names_font: MonoTextStyle<'a, BinaryColor>,
@@ -112,32 +112,29 @@ impl <'a> DisplayStruct <'a>{
                 number_style: DisplayStyle,
             ) -> Self {
         
-        display.reset(&mut reset_pin, &mut Delay).unwrap();
+        screen.reset(&mut reset_pin, &mut Delay).unwrap();
 
-info!("In display at startup");
+info!("In screen at startup");
 info!("_____________________");
 
-        display.flush().unwrap();               // Flushes internal buffer to the display
-        display.set_display_on(true).unwrap();  // makes no difference whether 'true' is in or not
+        screen.flush().unwrap();               // Flushes internal buffer to the display
+        screen.set_display_on(true).unwrap();  // makes no difference whether 'true' is in or not
  
-         let _ = Text::new("Hello world", Point::new(0, 64), font).draw(&mut display);
-     
+         let _ = Text::new("Hello world", Point::new(0, 63), font).draw(&mut screen);
+      screen.flush().unwrap(); 
+
+                
 
         let annunciators = Annunciators::new();
 
         Self { 
-           
-            display, 
-            // reset_pin,
+            screen, 
             font,
             stack_names_font,
             e_font,
             number_style,
-            // eline: None,
-            // state: Calculating,
             on: true,
             annunciators,
-            // stack_view: stack_view,
         }
     }
    
@@ -152,14 +149,14 @@ info!("_____________________");
     pub fn set_on(&mut self, on: bool) {
         self.on = on;
 
-        let _ = self.display.flush();
-        self.display.set_display_on(on).unwrap();
+        let _ = self.screen.flush();
+        self.screen.set_display_on(on).unwrap();
 
 
 // This code can be in or out:
         let num_str: String<EDIT_LENGTH> =  format!("{}", "Power on").unwrap();//Format!("{}".num);
-        let _ =Text::new(&num_str, Point::new(24, 18), self.font).draw(&mut self.display);
-        self.display.flush().unwrap(); 
+        let _ =Text::new(&num_str, Point::new(24, 18), self.font).draw(&mut self.screen);
+        self.screen.flush().unwrap(); 
     }
 
     pub fn is_on(&self)->bool{
@@ -187,7 +184,7 @@ info!("_____________________");
  
     pub fn update_stack_display(&mut self, entry_line: Option<String<EDIT_LENGTH>> ) {
         
-        self.display.clear(BinaryColor::Off);        
+        self.screen.clear(BinaryColor::Off);        
 
         let ds = DISPLAY_STYLE.lock().fetch_all();
         
@@ -206,16 +203,16 @@ info!("_____________________");
         if self.annunciators.shift {    
             Line::new(Point::new(25,4), Point::new(12,4))
                 .into_styled(PrimitiveStyle::with_stroke(BinaryColor::On, 2))    
-                .draw(&mut self.display);
+                .draw(&mut self.screen);
             Line::new(Point::new(25,4), Point::new(25,0))
                 .into_styled(PrimitiveStyle::with_stroke(BinaryColor::On, 2))    
-                .draw(&mut self.display);
+                .draw(&mut self.screen);
             Line::new(Point::new(22,2), Point::new(25,0))
                 .into_styled(PrimitiveStyle::with_stroke(BinaryColor::On, 1))    
-                .draw(&mut self.display);
+                .draw(&mut self.screen);
             Line::new(Point::new(27,2), Point::new(25,0))
                 .into_styled(PrimitiveStyle::with_stroke(BinaryColor::On, 1))    
-                .draw(&mut self.display);
+                .draw(&mut self.screen);
         }
 
         let mut x_str: String<EDIT_LENGTH>;
@@ -230,7 +227,7 @@ info!("_____________________");
             x_str = num_to_string(ds, &st.0);
         }
         self.draw_one_line(Some(x_str),  DisplayLine::X );    
-        let _ =self.display.flush();          
+        let _ =self.screen.flush();          
         
     }
 
@@ -259,7 +256,7 @@ info!("_____________________");
 
 
     /// Draws a number on the stack, given a string representation of the line and a 
-    /// targe display line. The target can take values from DisplayLine::X
+    /// target display line. The target can take values from DisplayLine::X
     /// to DisplayLine::T.
     /// 
     /// # Arguments
@@ -293,11 +290,11 @@ info!("_____________________");
 
 
         // let line = line.clone();
-        let _= Text::new(letter, Point::new(NAME_LEFT, label_bottom), self.stack_names_font).draw(&mut self.display);
-        let _ = Text::new(":", Point::new(COLON_LEFT, label_bottom), self.stack_names_font).draw(&mut self.display);
-        let _ = Text::new(&line, Point::new(NUM_LEFT, number_bottom), self.font).draw(&mut self.display);
+        let _= Text::new(letter, Point::new(NAME_LEFT, label_bottom), self.stack_names_font).draw(&mut self.screen);
+        let _ = Text::new(":", Point::new(COLON_LEFT, label_bottom), self.stack_names_font).draw(&mut self.screen);
+        let _ = Text::new(&line, Point::new(NUM_LEFT, number_bottom), self.font).draw(&mut self.screen);
         if e_pos.is_some() {
-            let _ = Text::new("E", Point::new(NUM_LEFT + NUM_WIDTH * e_pos.unwrap()as i32 + 2, number_bottom-2), self.e_font).draw(&mut self.display);
+            let _ = Text::new("E", Point::new(NUM_LEFT + NUM_WIDTH * e_pos.unwrap()as i32 + 2, number_bottom-2), self.e_font).draw(&mut self.screen);
         }
         let (_line, _e_pos)= self.replace_letter(&line, ' ', 'E');
 
