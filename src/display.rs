@@ -104,77 +104,7 @@ pub struct DisplayStruct <'a>{
 }
 
 impl <'a> DisplayStruct <'a>{
-    pub fn new(&self, spi_bus: Mutex<NoopRawMutex, RefCell<Spi<'_, SPI0, Blocking>>>, 
-        display_cs: impl OutputPin, 
-        a0: impl OutputPin, 
-        reset: impl OutputPin, 
-        Delay: &mut Delay, 
-        font: MonoTextStyle<'a, BinaryColor>, 
-        stack_names_font: MonoTextStyle<'a, BinaryColor>, 
-        e_font: MonoTextStyle<'a, BinaryColor>, number_style: DisplayStyle) ->() {
-    
-        let mut reset = Output::new(reset, Level::Low);
-        let a0 = Output::new(a0, Level::Low);   
-
-        
-
-
-
-pub display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<
-    'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, 
-    Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
-
-
-        
-
-
-        DisplayStruct<'a> {
-            display: ST7565::new(SPIInterface::new(
-                SpiDeviceWithConfig::new(
-                    &spi_bus, 
-                    Output::new(display_cs, Level::High), 
-                    spi::Config::default()
-                ), 
-                a0),
-                 DOGL128_6).into_graphics_mode(&mut GraphicsPageBuffer::new()),
-            font,
-            stack_names_font,
-            e_font,
-            number_style,
-            on: true,
-            // annunciators: Annunciators::new(),
-        }
-    }        
-
-
-// size = 8, align = 0x4, no Drop
-
-// Go to RefCell | SPI0 | Blocking | Spi | Mutex | NoopRawMutex
-        
-        
-
-// let spi_bus: Mutex<NoopRawMutex, _> = Mutex::new(RefCell::new(spi));
-
-//     let display_spi=SpiDeviceWithConfig::new(&spi_bus, Output::new(display_cs, Level::High), display_config);
-//     let display_interface: SPIInterface<SpiDeviceWithConfig<'_, NoopRawMutex, Spi<'_, SPI0, Blocking>, Output<'_>>, Output<'_>> = SPIInterface::new(display_spi, a0);
-    
-   
-//     let mut page_buffer = GraphicsPageBuffer::new();
-//     let mut display = DisplayStruct::new(&spi_bus, display_cs, a0, reset, Delay, a0, reset, font, stack_names_font, e_font, number_style);   
-    
-    
-//     st7565::ST7565::new(display_interface, DOGL128_6)
-//         .into_graphics_mode(&mut page_buffer);   
-//     display.reset(&mut reset, &mut Delay).unwrap();
-//     display.flush().unwrap();
-//     display.set_display_on(true).unwrap();
-
-
-
-
-
-        
-        //mut display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
+    pub fn new(mut display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
                 mut reset_pin: Output<'a>, 
                 font: MonoTextStyle<'a, BinaryColor>,
                 stack_names_font: MonoTextStyle<'a, BinaryColor>,
@@ -190,7 +120,7 @@ info!("_____________________");
         display.flush().unwrap();               // Flushes internal buffer to the display
         display.set_display_on(true).unwrap();  // makes no difference whether 'true' is in or not
  
-         let _ = Text::new("Hello world", Point::new(0, 63), font).draw(&mut display);
+         let _ = Text::new("Hello world", Point::new(0, 64), font).draw(&mut display);
      
 
         let annunciators = Annunciators::new();
@@ -263,7 +193,7 @@ info!("_____________________");
         
         let st = Stack::get_all(); // This doesn't get numbers in current entry...
 
-info!("usd----- x is {}, y is {}, z is {}, t is {}, changed is {}", st.0, st.1, st.2, st.3, st.4);
+//info!("usd----- x is {}, y is {}, z is {}, t is {}, changed is {}", st.0, st.1, st.2, st.3, st.4);
 
 
         let y_str = num_to_string(ds, &st.1);
@@ -422,7 +352,6 @@ pub fn num_to_string(number_style: DisplayStyle, number: &f64 )->String<EDIT_LEN
         }
         // let _ = output.push('_');
         // let _ = output.push('0');
-info!("num_to_string: number is {}, output is {}", number, output.as_str());
         return output; //,Some(pos));
     } else {
         let a: String<EDIT_LENGTH>;
