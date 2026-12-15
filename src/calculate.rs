@@ -8,7 +8,6 @@ use crate::keyboard::{BINARY_OPERATOR_KEYS, UNARY_OPERATOR_KEYS};
 // use crate::keyboard::
 use libm::{ceil, acos, cos, exp, fabs, floor, fmod, log, log10, pow, round, asin, sin, sqrt, atan, tan};
 use crate::stack::Stack;
-use crate::stack::STACK;
 
 pub struct Calculate {//<'a>
     // orange: bool

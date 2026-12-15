@@ -1,15 +1,13 @@
-use defmt::Format;//{info, /*error, info, println, warn,*/ Format};
+use defmt::Format;
 use defmt::info;
 
 use embassy_time::Timer;
-use embassy_rp::{gpio::{Input, Output}};//, multicore::current_core};
+use embassy_rp::{gpio::{Input, Output}};
 
 use enumset::{enum_set, EnumSet, EnumSetType};
 
 use crate::display::Annunciators;
 
-use crate::keyboard;
-use crate::display;
 use crate::keyboard::KeyName::{Orange, PlusMinus, XswapY};
 // use crate::enum_dispatch;   - used for dynamic dispatch of enums, but not needed here YET
 

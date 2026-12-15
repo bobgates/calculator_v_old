@@ -28,7 +28,9 @@ use embassy_rp::spi;
 use embassy_rp::spi::{Blocking, Spi};// ClkPin, Config, MisoPin, MosiPin,
 
 
-use embedded_graphics::mono_font::ascii::{FONT_6X10, FONT_7X13, FONT_9X18};//, ,FONT_10X20 FONT_9X18_BOLD};
+// 7x14 gives about 15 chars per line
+
+use embedded_graphics::mono_font::ascii::{FONT_5X8, FONT_6X10, FONT_7X13, FONT_9X18, FONT_9X15, FONT_7X14, FONT_10X20, FONT_9X18_BOLD};
 // use profont::PROFONT_14_POINT;
 use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::pixelcolor::BinaryColor;
@@ -113,10 +115,10 @@ async fn main (_spawner: Spawner) {
                 = st7565::ST7565::new(display_interface, DOGL128_6)
         .into_graphics_mode(&mut page_buffer);       
     let reset_pin = Output::new(p.PIN_28, Level::Low);
-    let font = MonoTextStyle::new(&FONT_9X18, BinaryColor::On);
+    let font = MonoTextStyle::new(&FONT_7X14, BinaryColor::On);
     
     let stacknames_font = MonoTextStyle::new(&FONT_7X13, BinaryColor::On);
-    let e_font = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
+    let e_font = MonoTextStyle::new(&FONT_5X8, BinaryColor::On);  // was FONT_6X10 for 
     let number_style = DisplayStyle::E(3);
   
     let mut display = DisplayStruct::new(

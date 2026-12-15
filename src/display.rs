@@ -52,7 +52,7 @@ const LINE_SPACING: i32 = 15;
 const NAME_LEFT: i32 = 1;
 const COLON_LEFT: i32 = 6;
 const NUM_LEFT: i32 = 15; 
-const NUM_WIDTH: i32 = 9;       // 9 for 9x18 font
+const NUM_WIDTH: i32 = 7;       // 9 for 9x18 font, 8 for 8x
 const X_LABEL_BOTTOM: i32 = LABEL_BOTTOM;
 const Y_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - LINE_SPACING;
 const Z_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - 2*LINE_SPACING;
@@ -325,7 +325,7 @@ impl <'a> DisplayStruct <'a>{
         let _ = Text::new(":", Point::new(COLON_LEFT, label_bottom), self.stack_names_font).draw(&mut self.display);
         let _ = Text::new(&line, Point::new(NUM_LEFT, number_bottom), self.font).draw(&mut self.display);
         if e_pos.is_some() {
-            let _ = Text::new("E", Point::new(NUM_LEFT + NUM_WIDTH * e_pos.unwrap()as i32 + 2, number_bottom-2), self.e_font).draw(&mut self.display);
+            let _ = Text::new("E", Point::new(NUM_LEFT + NUM_WIDTH * e_pos.unwrap()as i32 + 1, number_bottom-2), self.e_font).draw(&mut self.display);
         }
         let (_line, _e_pos)= self.replace_letter(&line, ' ', 'E');
 
