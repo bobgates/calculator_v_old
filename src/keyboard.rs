@@ -142,6 +142,8 @@ pub struct Keyboard{
     rows: [Input<'static>; 8],
     cols: [Output<'static>; 6],
     shifted: bool,
+    old_c: usize,
+    old_r: usize,
     current_key: Option<KeyName>,
     annunciators: Annunciators,
 }
@@ -152,6 +154,8 @@ impl Keyboard {
             rows: row_pins,
             cols: col_pins,
             shifted: false,
+            old_c: 0,
+            old_r: 0,
             current_key: None,
             annunciators: Annunciators::new(),
         }
@@ -166,8 +170,10 @@ impl Keyboard {
 // info!("In kbd scan");
 
         let mut down_count = 0;
+
         let mut n_row = 0;
         let mut n_col = 0;
+
         
         // Scan the keyboard column at a time, looking to see which row button is
         // set high by a column. Count the number of times this happens to reject
@@ -187,46 +193,42 @@ impl Keyboard {
         }
         if down_count != 1 {          // If none or more than one key are pressed, ignore
             self.current_key=None;
-            // info!("Downcount != 1");
+            self.old_r = 0;
+            self.old_c = 0;
             return None;    
         }
+        if self.old_r == n_row && self.old_c == n_col {
+            return None;        // Same key as last time, ignore
+        }
+        self.old_r = n_row;
+        self.old_c = n_col;
 
         // At this point, we have a unique key, a row and column.
-        // Only one key is pressed, so we can identify it uniquely
-        // if it is Orange, then set shifted
+        // Only one key is pressed, so we can identify it uniquely.
+        // If it is Orange, then set shifted first time round
+        // and leave it.
 
-            if (n_row, n_col) == (1,0) {                            // THIS IS LOOPING REPEATEDLY
-                if self.current_key == Some(KeyName::Orange){   // CHECK!!!
-                    self.shifted = true;
-                    info!("Current key is Orange");
-                    return None;
-                };                                  // we've come out of shift mode
-                self.shifted = !self.shifted;  
-                self.annunciators.set_shift(self.shifted);
-                info!("                           Shifted changed to {}", self.shifted);
-            }
+        if (n_row, n_col) == (1,0) {          
+            // The key is Orange, so change the shifted state.
+            self.shifted = !self.shifted;  
+            self.annunciators.set_shift(self.shifted);
+            // info!("                           ------------------ Shifted changed to {}", self.shifted);
+        } 
 
         // Then pick the keyboard mapping depending on
         // whether it is shifted or not
         let key = if self.shifted {
-            info!("Fetching SHIFTED key__________________");
-            self.shifted=false;
+            // info!("Fetching SHIFTED key__________________");
+            // self.shifted=false;
             Some(SHIFTED_ROW_COL_MAP[n_row][n_col])
         } else {
-            info!("Fetching UNSHIFTED key________________");        
+            // info!("Fetching UNSHIFTED key________________");        
             Some( ROW_COL_MAP[n_row][n_col])
         };
+
+        info!("Key is {}", key.unwrap());
     
-        if self.current_key == key || key == Some(KeyName::Orange){
-            info!("Returning None - with key = {}", key);
-            return None;        // Need to unpress key before pressing again to get two keys
-        } else {
-            self.current_key = key;
-            info!("Returning {}", key);
-            let k = if key == Some(KeyName::Orange) {info!("none"); None} else {key};   // Don't return the shift key
-            info!("k: {}", k);
-            k
-        }
+        key
     }     
 }
 

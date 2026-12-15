@@ -1,7 +1,7 @@
 // #![no_std]
 use core::f64::consts::PI;
 use core::panic;
-use defmt::info;
+use defmt::info; 
 
 use crate::keyboard::{KeyName, OTHER_OPERATOR_KEYS};
 use crate::keyboard::{BINARY_OPERATOR_KEYS, UNARY_OPERATOR_KEYS};
@@ -81,15 +81,15 @@ impl <'a>Calculate{
     }
 
     pub fn process_binary_operator(&mut self, key: KeyName){      // puts result on s tack
-        info!("process_calculate_key: {}", key);    
+        // info!("process_calculate_key: {}", key);    
 
         let mut stack  = Stack::get_all();
-        info!("! x = {}, y = {}, z = {}, t = {}", stack.0, stack.1, stack.2, stack.3);
+        // info!("! x = {}, y = {}, z = {}, t = {}", stack.0, stack.1, stack.2, stack.3);
 
         if BINARY_OPERATOR_KEYS.contains(key){
             let x = stack.0;
             let y = stack.1;
-            info!("x = {}, y= {}", x, y);
+            // info!("x = {}, y= {}", x, y);
             let result = match key {
                 KeyName::Plus => y + x,
                 KeyName::Minus => y - x,
@@ -99,11 +99,11 @@ impl <'a>Calculate{
                 KeyName::Percent => y/100.0*x,
                 _ => panic!("process_calculate_key: unknown operator key: {:?}", key),
             }; 
-            info!("BINARY_OPERATOR_KEYS Result = {}", result);
+            // info!("BINARY_OPERATOR_KEYS Result = {}", result);
             stack.0 = result;
             stack.1 = stack.2;
             stack.2 = stack.3;  
-            info!("> x = {}, y = {}, z = {}, t = {}", stack.0, stack.1, stack.2, stack.3);
+            // info!("> x = {}, y = {}, z = {}, t = {}", stack.0, stack.1, stack.2, stack.3);
 
             Stack::set_all(stack.0, stack.1, stack.2, stack.3, stack.4, stack.5);
             return;
@@ -111,11 +111,11 @@ impl <'a>Calculate{
         
     }
     pub fn process_unary_operator(&mut self, key: KeyName){
-        info!("Process unary operator: {}", key);
+        // info!("Process unary operator: {}", key);
         if UNARY_OPERATOR_KEYS.contains(key) {
             let x = Stack::get_x();
-            info!("**** degrees x = {}", x);
-            info!("**** radians x = {}", x.to_radians());
+            //info!("**** degrees x = {}", x);
+            //info!("**** radians x = {}", x.to_radians());
 
             let result = match key{
                 KeyName::Back => 0.0,
@@ -146,7 +146,6 @@ impl <'a>Calculate{
         if OTHER_OPERATOR_KEYS.contains(key){
             match key {
                 KeyName::RollDown => Stack::roll_down(),
-                // KeyName::Orange => {self.orange = !self.orange; info!("*.     self.orange: {} ", self.orange);},
                 KeyName::XswapY => Stack::swapxy(),
                 // _ => panic!("process_calculate_key: unknown other key: {:?}", key),
                 _=> info!("////////////// other key: {}", key),

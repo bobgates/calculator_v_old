@@ -180,18 +180,16 @@ async fn main (_spawner: Spawner) {
 
     // ******************************************************************************************** //
     state = State::Calculating;
-    let mut orange_shift_active = false;    // Orange shift key is active
 
-    
-    'outer: loop{
+    loop{
         delay(1_000_000); //100E6 is about once per second
         let key = match keyboard.scan().await {
             Some(k) => k,
             None => continue,
         }; 
-        info!("Key pressed {}", key);
-        
+
         if key == KeyName::OnOff {
+            info!("Changing on/off state");
             display.set_on(!display.is_on());
             continue;
         }
@@ -242,10 +240,6 @@ async fn main (_spawner: Spawner) {
                 let s = Stack::get_all();
                 // info!("stack: x = {}, y = {}, z = {}, t = {}", s.0, s.1, s.2, s.3 );
                 Stack::push_x();
-                display.update_stack_display(None);
-            } else if key == KeyName::Orange{
-                info!("key is Orange: about to call usd in main");
-                display.set_shift(orange_shift_active);
                 display.update_stack_display(None);
             } else {
                 info!("Key: {} is not implemented yet", key)
