@@ -210,17 +210,17 @@ impl Keyboard {
             // The key is Orange, so change the shifted state.
             self.shifted = !self.shifted;  
             self.annunciators.set_shift(self.shifted);
-            // info!("                           ------------------ Shifted changed to {}", self.shifted);
+            info!("                           ------------------ Shifted changed to {}", self.shifted);
         } 
 
         // Then pick the keyboard mapping depending on
         // whether it is shifted or not
         let key = if self.shifted {
-            // info!("Fetching SHIFTED key__________________");
-            // self.shifted=false;
+            info!("Fetching SHIFTED key__________________");
+            self.shifted=false;
             Some(SHIFTED_ROW_COL_MAP[n_row][n_col])
         } else {
-            // info!("Fetching UNSHIFTED key________________");        
+            info!("Fetching UNSHIFTED key________________");        
             Some( ROW_COL_MAP[n_row][n_col])
         };
 

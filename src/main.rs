@@ -54,7 +54,7 @@ use line_edit::ResultValue;
 
 // use portable_atomic::AtomicF64;
 
-use owo_colors::OwoColorize;
+// use owo_colors::OwoColorize;
 
 use st7565::GraphicsPageBuffer;
 use st7565::displays::DOGL128_6;
@@ -199,7 +199,7 @@ async fn main (_spawner: Spawner) {
         if state != State::Entry {             
             if ENTER_AND_EDIT_ENTRY_MODE.contains(key) {
                 state = State::Entry;
-                Stack::push_x();
+                // Stack::push_x();
                 display.update_stack_display(None);
 
                 pico_led.set_level(Level::High);
@@ -238,9 +238,8 @@ async fn main (_spawner: Spawner) {
                 calculate.process_unary_operator(key);
             } else if OTHER_OPERATOR_KEYS.contains(key){
                 calculate.process_other_key(key)
-            } else if key == KeyName::Enter{
+            } else if key == KeyName::Enter {
                 let s = Stack::get_all();
-                // info!("stack: x = {}, y = {}, z = {}, t = {}", s.0, s.1, s.2, s.3 );
                 Stack::push_x();
                 display.update_stack_display(None);
             } else {
