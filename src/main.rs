@@ -7,11 +7,11 @@ use calculate::Calculate;
 
 use core::{cell::RefCell};
 use cortex_m::asm::delay;
-use crate::{keyboard::{KeyName::Number0, OTHER_OPERATOR_KEYS, UNARY_OPERATOR_KEYS}, stack::Stack};
+use crate::{keyboard::{OTHER_OPERATOR_KEYS, UNARY_OPERATOR_KEYS}, stack::Stack};
 
 use {defmt_rtt as _, panic_probe as _};
 
-use defmt::{info, println}; //enables info! for debugging;
+use defmt::{info}; //enables info! for debugging;
 
 mod display;
 use display::DisplayStruct;
@@ -30,7 +30,7 @@ use embassy_rp::spi::{Blocking, Spi};// ClkPin, Config, MisoPin, MosiPin,
 
 // 7x14 gives about 15 chars per line
 
-use embedded_graphics::mono_font::ascii::{FONT_5X8, FONT_6X10, FONT_7X13, FONT_9X18, FONT_9X15, FONT_7X14, FONT_10X20, FONT_9X18_BOLD};
+use embedded_graphics::mono_font::ascii::{FONT_5X8,FONT_7X13,   FONT_7X14};// FONT_6X10, FONT_9X18, FONT_9X15, FONT_10X20, FONT_9X18_BOLD};
 // use profont::PROFONT_14_POINT;
 use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::pixelcolor::BinaryColor;
@@ -38,7 +38,7 @@ use embedded_graphics::pixelcolor::BinaryColor;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 
-use heapless::String;
+// use heapless::String;
 mod flash_led;
 use flash_led::FlashLed;
 
@@ -49,7 +49,7 @@ mod eng_fmt;
 
 mod line_edit;
 use line_edit::LineEdit;
-use line_edit::ResultValue;
+// use line_edit::ResultValue;
 // use line_edit::EDIT_LENGTH;
 
 // use portable_atomic::AtomicF64;
@@ -98,9 +98,6 @@ async fn main (_spawner: Spawner) {
         flash_led.flash();
     }
     pico_led.set_level(Level::Low); // Turn off the LED after flashing
-
-
-    let mut state: State=State::Entry;
 
     let a0 = Output::new(p.PIN_27, Level::Low);   
     let display_config = spi::Config::default();
@@ -157,25 +154,19 @@ async fn main (_spawner: Spawner) {
         ],
     );
 
-    // let mut _machine_state: State = State::Entry;
-    // info!("before calculate");
     let mut calculate : Calculate = Calculate::new(); 
     // info!("after calculate");
 
-    display.set_number_style(DisplayStyle::E(3));
-    // info!("after calculate and set number style");
-
+    display.set_number_style(DisplayStyle::E(4));
     display.update_stack_display(None);     // Put out initial stack display - all zeros, no entry line
+    
     let mut line_edit = LineEdit::new();
-    // let mut previous_state: State = machine_state;
 
-    // let mut skip_key = false;  // Can't remember why I wanted to do this?
-    // let mut editing : bool = false;
     info!("before main loop");
 
     // flash_led::FlashLed::new()
     
-    let mut entry_mode = false;
+    // let mut entry_mode = false;
     pico_led.set_level(Level::Low);
     delay(30_000_000);
     pico_led.set_level(Level::High);
@@ -183,7 +174,7 @@ async fn main (_spawner: Spawner) {
     pico_led.set_level(Level::Low);
 
     // ******************************************************************************************** //
-    state = State::Calculating;
+    let mut state = State::Calculating;
 
     loop{
         delay(1_000_000); //100E6 is about once per second
@@ -193,8 +184,8 @@ async fn main (_spawner: Spawner) {
         }; 
 
         if key == KeyName::Orange {
-            info!("Key is Shift, so change shifted state");
-            // keyboard.shifted = !keyboard.is_shifted();
+            // info!("Key is Shift, so change shifted state");
+            keyboard.shifted = !keyboard.is_shifted();
             display.set_shift(keyboard.is_shifted());
             continue;
         }
@@ -248,7 +239,7 @@ async fn main (_spawner: Spawner) {
             } else if OTHER_OPERATOR_KEYS.contains(key){
                 calculate.process_other_key(key)
             } else if key == KeyName::Enter {
-                let s = Stack::get_all();
+                let _s = Stack::get_all();
                 Stack::push_x();
             } else {
                 info!("Key: {} is not implemented yet", key)

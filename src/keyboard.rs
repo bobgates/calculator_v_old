@@ -1,7 +1,7 @@
 use defmt::Format;
 use defmt::info;
 
-use crate::display;
+// use crate::display;
 use crate::display::Annunciators;
 
 use embassy_time::Timer;
@@ -10,7 +10,7 @@ use enumset::{enum_set, EnumSet, EnumSetType};
 
 
 
-use crate::keyboard::KeyName::{Orange, PlusMinus, XswapY};
+use crate::keyboard::KeyName::{Orange};// PlusMinus, XswapY};
 // use crate::enum_dispatch;   - used for dynamic dispatch of enums, but not needed here YET
 
 // use std::ops::{Index, IndexMut};
@@ -141,7 +141,7 @@ pub const OTHER_OPERATOR_KEYS:  EnumSet<KeyName> = enum_set!(
 pub struct Keyboard{
     rows: [Input<'static>; 8],
     cols: [Output<'static>; 6],
-    shifted: bool,
+    pub shifted: bool,
     old_c: usize,
     old_r: usize,
     current_key: Option<KeyName>,

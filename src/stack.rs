@@ -9,7 +9,7 @@ use spin::Mutex;
 
 #[derive(Copy, Clone)]
 pub struct Stack(f64, f64, f64, f64, bool, usize);
-pub struct Last_x(f64);
+// pub struct LastX(f64);
 
 pub static DISPLAY_STYLE: Mutex<DisplayStyle> = Mutex::new(DisplayStyle::E(4));
 
@@ -66,16 +66,16 @@ pub fn set_lastx(lx: f64) {
     *value = lx;
 }
 
-pub fn get_lastx()-> f64{
-    let mut lx  = LAST_X.lock();//.fetch_all();      
-    *lx
-}
+// pub fn get_lastx()-> f64{
+//     let mut lx  = LAST_X.lock();//.fetch_all();      
+//     *lx
+// }
 
 impl Stack {
-    pub fn new(x: f64, y: f64, z: f64, t: f64, changed: bool, index: usize)-> Stack{
-        let stack = STACK.lock();//.get_all();
-        Stack( x, y, z, t, changed, index )
-     }
+    // pub fn new(x: f64, y: f64, z: f64, t: f64, changed: bool, index: usize)-> Stack{
+    //     let _stack = STACK.lock();//.get_all();
+    //     Stack( x, y, z, t, changed, index )
+    //  }
 
      // Rolls the whole stack down and moves x into t position
      pub fn roll_down(){
@@ -88,16 +88,16 @@ impl Stack {
         stack.3 = w;
      }
     
-    pub fn push( x: f64) {
-        let mut stack = STACK.lock();//.fetch_all();
+    // pub fn push( x: f64) {
+    //     let mut stack = STACK.lock();//.fetch_all();
 
-        stack.3 = stack.2;
-        stack.2 = stack.1;
-        stack.1 = stack.0;
-        stack.0 = x;
-        stack.4 = true;
-        // Leaves x in y and in x
-    }
+    //     stack.3 = stack.2;
+    //     stack.2 = stack.1;
+    //     stack.1 = stack.0;
+    //     stack.0 = x;
+    //     stack.4 = true;
+    //     // Leaves x in y and in x
+    // }
 
     pub fn push_x() {
         let mut stack = STACK.lock();//.fetch_all();
@@ -122,34 +122,34 @@ impl Stack {
         stack.0 
     }
 
-    pub fn enter_push( x: f64) {
-        let mut stack = STACK.lock();//.fetch_all();
+    // pub fn enter_push( x: f64) {
+    //     let mut stack = STACK.lock();//.fetch_all();
 
-        stack.3 = stack.2;
-        stack.2 = stack.1;
-        stack.1 = x;
-        stack.0 = x;
-        stack.4 = true;
-        // Leaves x in y and in x
-    }
+    //     stack.3 = stack.2;
+    //     stack.2 = stack.1;
+    //     stack.1 = x;
+    //     stack.0 = x;
+    //     stack.4 = true;
+    //     // Leaves x in y and in x
+    // }
 
     // Pops and returns bottom, x, value
-    pub fn pop(&mut self)-> f64 {
-        let mut stack = STACK.lock();//.fetch_all();
+    // pub fn pop(&mut self)-> f64 {
+    //     let mut stack = STACK.lock();//.fetch_all();
 
-        let temp = stack.0;
-        stack.0 = stack.1;
-        stack.1 = stack.2;
-        stack.2 = stack.3;
-        stack.4 = true;
-        // Leaves a in a and in z
-        temp
-    }
+    //     let temp = stack.0;
+    //     stack.0 = stack.1;
+    //     stack.1 = stack.2;
+    //     stack.2 = stack.3;
+    //     stack.4 = true;
+    //     // Leaves a in a and in z
+    //     temp
+    // }
 
-    pub fn changed(&mut self)->bool{
-        let stack = STACK.lock();//.fetch_all();
-        stack.4
-    }
+    // pub fn changed(&mut self)->bool{
+    //     let stack = STACK.lock();//.fetch_all();
+    //     stack.4
+    // }
 
     pub fn get_all() -> (f64, f64, f64, f64, bool, usize){
         let stack = STACK.lock();//.fetch_all();

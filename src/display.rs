@@ -43,7 +43,7 @@ pub use st7565::ST7565;
 use st7565::modes::GraphicsMode;
 
 use crate::stack::Stack;
-use crate::State::Calculating;
+// use crate::State::Calculating;
 // use num_traits::float::FloatCore;
 
 const NUMBER_BOTTOM: i32 = 62;
@@ -53,11 +53,11 @@ const NAME_LEFT: i32 = 1;
 const COLON_LEFT: i32 = 6;
 const NUM_LEFT: i32 = 15; 
 const NUM_WIDTH: i32 = 7;       // 9 for 9x18 font, 8 for 8x
-const X_LABEL_BOTTOM: i32 = LABEL_BOTTOM;
-const Y_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - LINE_SPACING;
-const Z_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - 2*LINE_SPACING;
-const T_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - 3*LINE_SPACING;
-const T_NUM_BOTTOM: i32 = NUMBER_BOTTOM - 3*LINE_SPACING;
+// const X_LABEL_BOTTOM: i32 = LABEL_BOTTOM;
+// const Y_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - LINE_SPACING;
+// const Z_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - 2*LINE_SPACING;
+// const T_LABEL_BOTTOM: i32 = X_LABEL_BOTTOM - 3*LINE_SPACING;
+// const T_NUM_BOTTOM: i32 = NUMBER_BOTTOM - 3*LINE_SPACING;
 
 // The HP42S has a 131x16 pixel display - two lines by 22 characters. They look something like 1.6x1, height to width
 // The characters are 5 pixels wide and 7 high. with 1 pixel x spacing.
@@ -81,54 +81,50 @@ pub enum DisplayLine{
     T,
 }
 impl DisplayStyle {
-    fn to_letter(self, input: DisplayLine)->char{
-        match input {
-            DisplayLine::T => 'T',
-            DisplayLine::Z => 'Z',
-            DisplayLine::Y => 'Y',
-            DisplayLine::X => 'X',
-        }
-    }
+    // fn to_letter(self, input: DisplayLine)->char{
+    //     match input {
+    //         DisplayLine::T => 'T',
+    //         DisplayLine::Z => 'Z',
+    //         DisplayLine::Y => 'Y',
+    //         DisplayLine::X => 'X',
+    //     }
+    // }
 
     fn fetch_all(&mut self) -> DisplayStyle{
         DisplayStyle::E(4)
     }
 }
 
-#[derive(Copy, Clone)]
-pub enum AngleType{
-    Degrees, Radians, Gradians
-}
+// #[derive(Copy, Clone)]
+// pub enum AngleType{
+//     Degrees, //Radians, Gradians
+// }
 
 #[derive(Copy, Clone)]
 pub struct Annunciators{
     pub shift: bool,
-    angle_type: AngleType
+    // angle_type: AngleType
 }
 impl Annunciators {
     pub fn new()->Self {
         let shift = false;
-        let angle_type= AngleType::Degrees;
-        Annunciators { shift , angle_type}
+        // let angle_type= AngleType::Degrees;
+        Annunciators { shift }//, angle_type}
     }
 
-    // pub fn set_shift(mut self, shift_on: bool){
-    //     self.shift = shift_on;
-    //     info!("In annunciators.set_shift, shift is {}", self.shift);
-    // }
 }
 
 // #[derive(EnumSetType, Debug, Format)]
 // #[derive(Copy)]
 pub struct DisplayStruct <'a>{
     pub display: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
-    reset_pin: Output<'a>,
+    // reset_pin: Output<'a>,
     font: MonoTextStyle<'a, BinaryColor>,
     stack_names_font: MonoTextStyle<'a, BinaryColor>,
     e_font: MonoTextStyle<'a, BinaryColor>,
     number_style: DisplayStyle,
-    eline : Option<String<EDIT_LENGTH>>,
-    state: crate::State,
+    // eline : Option<String<EDIT_LENGTH>>,
+    // state: crate::State,
     on: bool,
     pub annunciators: Annunciators,
     // pub stack_view: &'a mut DisplayStackView,
@@ -155,13 +151,13 @@ info!("In display at startup, annunciators.shift is {}", annunciators.shift);
         Self { 
            
             display, 
-            reset_pin,
+            // reset_pin,
             font,
             stack_names_font,
             e_font,
             number_style,
-            eline: None,
-            state: Calculating,
+            // eline: None,
+            // state: Calculating,
             on: true,
             annunciators,
             // stack_view: stack_view,
@@ -199,7 +195,7 @@ info!("Annuncuators.shift is {}", self.annunciators.shift);
     /// being added, send the growing string in the option. If you want to
     /// show the number in the x register, send a None.
     /// 
-    /// Also uses two globals:
+    /// Also uses a global:
     /// `DISPLAY_STYLE` and `STACK` (which is accessed through `Stack.get_all()`)
     /// 
     /// # Arguments
@@ -223,7 +219,7 @@ info!("In update_stack_display");
         
         let st = Stack::get_all(); // This doesn't get numbers in current entry...
 
-//info!("usd----- x is {}, y is {}, z is {}, t is {}, changed is {}", st.0, st.1, st.2, st.3, st.4);
+info!("usd----- x is {}, y is {}, z is {}, t is {}, changed is {}", st.0, st.1, st.2, st.3, st.4);
 
 
         let y_str = num_to_string(ds, &st.1);
@@ -250,6 +246,7 @@ info!("Self.annunciators.shift is {}", self.annunciators.shift);
             Line::new(Point::new(27,2), Point::new(25,0))
                 .into_styled(PrimitiveStyle::with_stroke(BinaryColor::On, 1))    
                 .draw(&mut self.display);
+            self.display.flush().unwrap();
         }
 
         let mut x_str: String<EDIT_LENGTH>;// = String::new();
@@ -387,7 +384,8 @@ pub fn num_to_string(number_style: DisplayStyle, number: &f64 )->String<EDIT_LEN
             DisplayStyle::E(sf) => {
                 a = number.format_eng(Some(sf));//.unwrap();
                 let mut b: String<EDIT_LENGTH>=String::new();
-                for (l, c) in a.chars().enumerate(){
+                // for (_l, c) in a.chars().enumerate(){
+                for c in a.chars(){
                     if c == 'e' {
                         b.push(' ').unwrap();
                         // e_pos = Some(l.try_into().unwrap());

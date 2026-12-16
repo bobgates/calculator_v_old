@@ -10,11 +10,6 @@ use crate::keyboard::KeyName;
 
 pub const EDIT_LENGTH: usize = 22;      // Two spare characters if there are a couple of off by 1 errors!
 
-// use crate::stack::Stack;
-
-
-// use crate::State;
-// use crate::State::{Calculating, Entry};
 /*
     Every key press calls LineEdit process key
     LineEdit has two working states: editing or not editing.
@@ -38,10 +33,10 @@ pub struct LineEdit {
     pub line: String<EDIT_LENGTH>
 }
 
-pub enum ResultValue{
-    Float(f64),
-    Str(String<EDIT_LENGTH>),
-}
+// pub enum ResultValue{
+//     Float(f64),
+//     Str(String<EDIT_LENGTH>),
+// }
 
 impl LineEdit{
     pub fn new()->LineEdit{ 
