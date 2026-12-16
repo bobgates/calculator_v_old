@@ -1,12 +1,14 @@
 use defmt::Format;
 use defmt::info;
 
+use crate::display;
+use crate::display::Annunciators;
+
 use embassy_time::Timer;
 use embassy_rp::{gpio::{Input, Output}};
-
 use enumset::{enum_set, EnumSet, EnumSetType};
 
-use crate::display::Annunciators;
+
 
 use crate::keyboard::KeyName::{Orange, PlusMinus, XswapY};
 // use crate::enum_dispatch;   - used for dynamic dispatch of enums, but not needed here YET
@@ -143,6 +145,7 @@ pub struct Keyboard{
     old_c: usize,
     old_r: usize,
     current_key: Option<KeyName>,
+    // display: display::DisplayStruct,
     annunciators: Annunciators,
 }
 
@@ -206,26 +209,32 @@ impl Keyboard {
         // If it is Orange, then set shifted first time round
         // and leave it.
 
-        if (n_row, n_col) == (1,0) {          
+        if (n_row, n_col) == (1,0) {    
+info!("Key is Orange, so change shifted state");      
             // The key is Orange, so change the shifted state.
             self.shifted = !self.shifted;  
-            self.annunciators.set_shift(self.shifted);
-            info!("                           ------------------ Shifted changed to {}", self.shifted);
+            self.annunciators.shift = self.shifted;
+
+info!("                           ------------------ Shifted changed to {}", self.shifted);
+    //--------- call annunciators.set_shift(self.shifted) to set the annunciator on the display        
+            return Some(Orange);  // Return the key, but don't process it yet. It will be processed next time round.
         } 
 
         // Then pick the keyboard mapping depending on
         // whether it is shifted or not
         let key = if self.shifted {
-            info!("Fetching SHIFTED key__________________");
-            self.shifted=false;
+            //info!("Fetching SHIFTED key__________________");
+            // self.shifted=false;
             Some(SHIFTED_ROW_COL_MAP[n_row][n_col])
+
+
         } else {
-            info!("Fetching UNSHIFTED key________________");        
+            //info!("Fetching UNSHIFTED key________________");        
             Some( ROW_COL_MAP[n_row][n_col])
         };
 
-        info!("Key is {}", key.unwrap());
-    
+        //info!("Key is {}", key.unwrap());
+    //---------
         key
     }     
 }

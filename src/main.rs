@@ -130,11 +130,13 @@ async fn main (_spawner: Spawner) {
         number_style,
         // &mut stack_view
     );
+    // display.set_shift(true);
 
     display.set_on(true);
 
 
     let mut keyboard = Keyboard::new(
+        // *annunciators,
         [
             Input::new(p.PIN_2, Pull::Down),
             Input::new(p.PIN_3, Pull::Down),
@@ -190,6 +192,13 @@ async fn main (_spawner: Spawner) {
             None => continue,
         }; 
 
+        if key == KeyName::Orange {
+            info!("Key is Shift, so change shifted state");
+            // keyboard.shifted = !keyboard.is_shifted();
+            display.set_shift(keyboard.is_shifted());
+            continue;
+        }
+
         if key == KeyName::OnOff {
             info!("Changing on/off state");
             display.set_on(!display.is_on());
@@ -241,10 +250,10 @@ async fn main (_spawner: Spawner) {
             } else if key == KeyName::Enter {
                 let s = Stack::get_all();
                 Stack::push_x();
-                display.update_stack_display(None);
             } else {
                 info!("Key: {} is not implemented yet", key)
             }
+            // display.annunciators.shift = true;
             display.update_stack_display(None);
         }
     }

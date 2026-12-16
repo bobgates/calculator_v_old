@@ -102,7 +102,7 @@ pub enum AngleType{
 
 #[derive(Copy, Clone)]
 pub struct Annunciators{
-    shift: bool,
+    pub shift: bool,
     angle_type: AngleType
 }
 impl Annunciators {
@@ -112,9 +112,10 @@ impl Annunciators {
         Annunciators { shift , angle_type}
     }
 
-    pub fn set_shift(mut self, shift_on: bool){
-        self.shift = shift_on;
-    }
+    // pub fn set_shift(mut self, shift_on: bool){
+    //     self.shift = shift_on;
+    //     info!("In annunciators.set_shift, shift is {}", self.shift);
+    // }
 }
 
 // #[derive(EnumSetType, Debug, Format)]
@@ -129,7 +130,7 @@ pub struct DisplayStruct <'a>{
     eline : Option<String<EDIT_LENGTH>>,
     state: crate::State,
     on: bool,
-    annunciators: Annunciators,
+    pub annunciators: Annunciators,
     // pub stack_view: &'a mut DisplayStackView,
 }
 
@@ -140,8 +141,6 @@ impl <'a> DisplayStruct <'a>{
                 stack_names_font: MonoTextStyle<'a, BinaryColor>,
                 e_font: MonoTextStyle<'a, BinaryColor>,
                 number_style: DisplayStyle,
-                // stack_ref: &'a mut Stack,
-                // stack_view: &'a mut DisplayStackView,
             ) -> Self {
         
         display.reset(&mut reset_pin, &mut Delay).unwrap();
@@ -152,7 +151,7 @@ impl <'a> DisplayStruct <'a>{
         display.flush().unwrap();       // Flushes internal buffer to the display
 
         let annunciators = Annunciators::new();
-
+info!("In display at startup, annunciators.shift is {}", annunciators.shift);
         Self { 
            
             display, 
@@ -175,6 +174,7 @@ impl <'a> DisplayStruct <'a>{
 
     pub fn set_shift(&mut self, shift: bool){
         self.annunciators.shift = shift;
+info!("Annuncuators.shift is {}", self.annunciators.shift); 
     }
 
     pub fn set_on(&mut self, on: bool) {
@@ -215,6 +215,8 @@ impl <'a> DisplayStruct <'a>{
  
     pub fn update_stack_display(&mut self, entry_line: Option<String<EDIT_LENGTH>> ) {
         
+info!("In update_stack_display");
+
         self.display.clear(BinaryColor::Off);        
 
         let ds = DISPLAY_STYLE.lock().fetch_all();
@@ -230,6 +232,10 @@ impl <'a> DisplayStruct <'a>{
         self.draw_one_line(Some(z_str),DisplayLine::Z );            
         let t_str = num_to_string(ds, &st.3);
         self.draw_one_line(Some(t_str),DisplayLine::T );    
+
+info!("Self.annunciators.shift is {}", self.annunciators.shift);    
+
+        // self.annunciators.shift = true;
 
         if self.annunciators.shift {    
             Line::new(Point::new(25,4), Point::new(12,4))
@@ -280,12 +286,6 @@ impl <'a> DisplayStruct <'a>{
         }
         (out, e_pos)
     }
-
-
-//Implements notable traits: 
-//Future<Output = <StringInner<usize, VecStorageInner<[MaybeUninit<u8>; _]>> as Future>::Output>, Iterator<Item = <StringInner<usize, VecStorageInner<[MaybeUninit<u8>; _]>> as Iterator>::Item>, Read, Write
-
-
 
     /// Draws a number on the stack, given a string representation of the line and a 
     /// targe display line. The target can take values from DisplayLine::X
