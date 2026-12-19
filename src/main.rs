@@ -3,34 +3,20 @@
 // extern crate alloc;
 
 mod calculate;
-use calculate::Calculate;   
+use calculate::Calculate;
 
-// use core::alloc::{GlobalAlloc, Layout};
 use core::{cell::RefCell};
-// use core::{fmt::Display};
-// use core::mem::MaybeUninit;
-use core::ptr::null_mut;
-// use core::sync::atomic::Ordering;
 use cortex_m::asm::delay;
-// use cortex_m_rt::entry;
-// use defmt::*;
-// use defmt::{Format};
-
-// use crate::State::EnterEntry;
-
-//use crate::line_edit::EDIT_LENGTH;
-
+use crate::{keyboard::{ OTHER_OPERATOR_KEYS, UNARY_OPERATOR_KEYS}, stack::Stack}; //KeyName::Number0,
 
 use {defmt_rtt as _, panic_probe as _};
 
-use defmt::info; //enables info! for debugging;
+use defmt::{info}; //enables info! for debugging; //, println
 
 mod display;
 use display::DisplayStruct;
 use display::DisplayStyle;
-// use display::DisplayLine;
 use display_interface_spi::SPIInterface;
-use display::DisplayStackView;
 
 use embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig;
 use embassy_executor::Spawner;
@@ -38,8 +24,6 @@ use embassy_executor::Spawner;
 use embassy_rp::gpio::{Level, Output};
 use embassy_rp::gpio::{Input, Pull};
 use embassy_rp::peripherals::{SPI0};
-// use embassy_rp::{Peri, PeripheralType};
-// use embassy_rp::rom_data::{self, flash_reset_address_trans};
 use embassy_rp::spi;
 use embassy_rp::spi::{Blocking, Spi};// ClkPin, Config, MisoPin, MosiPin,
 
@@ -52,53 +36,33 @@ use embedded_graphics::pixelcolor::BinaryColor;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 
+// use heapless::String;
 mod flash_led;
 use flash_led::FlashLed;
 
-// use heapless::string::StringInner;
-use heapless::String; //, format};
-
 mod keyboard;
-use keyboard::{Keyboard, KeyName, ENTER_AND_EDIT_ENTRY_MODE, WORK_IN_ENTRY_MODE};
+use keyboard::{Keyboard, KeyName, ENTER_AND_EDIT_ENTRY_MODE, WORK_IN_ENTRY_MODE, BINARY_OPERATOR_KEYS};
+
+mod eng_fmt;
 
 mod line_edit;
 use line_edit::LineEdit;
-use line_edit::EDIT_LENGTH;
+// use line_edit::ResultValue;
+// use line_edit::EDIT_LENGTH;
 
 // use portable_atomic::AtomicF64;
+
+// use owo_colors::OwoColorize;
 
 use st7565::GraphicsPageBuffer;
 use st7565::displays::DOGL128_6;
 use st7565::ST7565;
 use st7565::modes::GraphicsMode;
 
-// mod stack;
-// use stack::Stack;
-// pub struct Stack {
-//     entries: [f64; 4]//;// pub data: Rc<RefCell<[f64; STACK_DEPTH]>>,
-//     //    last_x: Rc<RefCell<f64>>,
-// }
-// impl Stack{
-//     pub fn new()->Stack{
-//         Stack {
-//             entries: [0.0; 4],
-//         }
-//     }
-// }
-
-// struct StubAllocator;
-// unsafe impl GlobalAlloc for StubAllocator {
-//     unsafe fn alloc(&self, _layout: Layout ) -> *mut u8 {
-//         null_mut()
-//     }
-//     unsafe fn dealloc(&self, _ptr: *mut u8, _layout: Layout){
-//         //Stub no-op
-//     }
-// }
-
-// #[global_allocator] // Dummy, but has to be here for the system to work
-// static ALLOCATOR: StubAllocator = StubAllocator;
-
+mod stack;
+// use crate::stack::STACK;
+// use crate::stack::LAST_X;
+// use crate::stack::Stack;
 
 use {defmt_rtt as _, panic_probe as _};
 
@@ -117,10 +81,7 @@ pub static PICOTOOL_ENTRIES: [embassy_rp::binary_info::EntryAddr; 4] = [
 
 #[derive(Clone, Debug, Copy, PartialEq)]
 pub enum State {
-    // EnterEntry,
     Entry,
-    // EnterCalculating,
-    // LeaveEntry,
     Calculating,
 }
 
@@ -129,9 +90,15 @@ async fn main (_spawner: Spawner) {
     let p = embassy_rp::init(Default::default());
 
     // Give a quick flash on the RP2350 LED to show that the device is alive.
-    let pico_led = Output::new(p.PIN_25, Level::High);
-    let mut flash_led = FlashLed::new(pico_led, 20_000_000);
-    flash_led.flash();
+    let pico_led = &mut Output::new(p.PIN_25, Level::High);
+    {
+        let flash_led = &mut FlashLed::new(pico_led, 20_000_000);
+        flash_led.flash();
+    }
+    pico_led.set_level(Level::Low); // Turn off the LED after flashing
+
+
+    let mut state: State;//=State::Entry;
 
     let a0 = Output::new(p.PIN_27, Level::Low);   
     let display_config = spi::Config::default();
@@ -150,13 +117,8 @@ async fn main (_spawner: Spawner) {
     
     let stacknames_font = MonoTextStyle::new(&FONT_7X13, BinaryColor::On);
     let e_font = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
-    let number_style = DisplayStyle::E(4);
+    let number_style = DisplayStyle::E(3);
   
-
-    let stack_view = DisplayStackView::new(
-        [0.0, 0.0, 0.0, 0.0],
-    );
-
     let mut display = DisplayStruct::new(
         display, //: ST7565<SPIInterface<embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig<'a, NoopRawMutex, embassy_rp::spi::Spi<'a, SPI0, embassy_rp::spi::Blocking>, Output<'a>>, Output<'a>>, DOGL128_6, GraphicsMode<'a, 128, 8>, 128, 64, 8>,
         reset_pin,  
@@ -164,7 +126,7 @@ async fn main (_spawner: Spawner) {
         stacknames_font, //: MonoTextStyle<'a, BinaryColor>,
         e_font, //: MonoTextStyle<'a, BinaryColor>,
         number_style,
-        stack_view
+        // &mut stack_view
     );
 
     display.set_on(true);
@@ -191,99 +153,106 @@ async fn main (_spawner: Spawner) {
         ],
     );
 
-    let mut machine_state: State = State::Entry;
+    // let mut _machine_state: State = State::Entry;
+    // info!("before calculate");
     let mut calculate : Calculate = Calculate::new(); 
+    // info!("after calculate");
+
     display.set_number_style(DisplayStyle::E(3));
+    // info!("after calculate and set number style");
+
+    display.update_stack_display(None);     // Put out initial stack display - all zeros, no entry line
     let mut line_edit = LineEdit::new();
-    let mut previous_state: State = machine_state;
+    // let mut previous_state: State = machine_state;
 
-    let mut skip_key = false;
+    // let mut skip_key = false;  // Can't remember why I wanted to do this?
+    // let mut editing : bool = false;
+    info!("before main loop");
 
+    // flash_led::FlashLed::new()
+    
+    // let mut entry_mode = false;
+    pico_led.set_level(Level::Low);
+    delay(30_000_000);
+    pico_led.set_level(Level::High);
+    delay(30_000_000);
+    pico_led.set_level(Level::Low);
 
     // ******************************************************************************************** //
+    state = State::Calculating;
+    // let mut orange_shift_active = false;    // Orange shift key is active
+
+    
     loop{
         delay(1_000_000); //100E6 is about once per second
-        let pkey = keyboard.scan().await;
-        if pkey.is_none() {continue};
-
-        // Take a careful look at the logic that follows:
+        let key = match keyboard.scan().await {
+            Some(k) => k,
+            None => continue,
+        }; 
+        info!("Key pressed {}", key);
         
-
-
-        if skip_key {
-            info!("skip_key");
-            skip_key = false;
-            continue;   // goes to top of loop
-        } 
-        let key = pkey.unwrap();                        // setting skip_key
-        info!("main: {} key pressed", key);  
-        skip_key = false;
-               
-        match machine_state {
-            State::Entry => {
-                info!("Main: State::Entry");
-                if WORK_IN_ENTRY_MODE.contains(key) || ENTER_AND_EDIT_ENTRY_MODE.contains(key) { // info!("------Enty ");
-                    info!("Entry key: {}", key);
-                    let entry_line = line_edit.process_number_keys(key);
-                    info!("entry_line:");
-                    if entry_line.is_some() {
-                        let el = entry_line.as_ref().unwrap();
-                        for c in el.chars() {
-                            info!("entry_line char: {}", c);
-                        }
-                    }
-                    display.update_stack_display(entry_line);
-                } else {  // We've hit a key that takes out of entry, now we need to act
-                    let x: f64 = line_edit.line.parse::<f64>().unwrap();    
-                    display.stack_view.xyzt[0] = x;
-                    previous_state = machine_state;                       
-                    machine_state = State::Calculating;
-
-                    info!("Going to Calculating state in main");
-                    skip_key = true
-                }
-            },
-            State::Calculating => {
-                info!("State: calculating - key is: {}", key);
-                skip_key = false;
-                
-                match key {
-                    KeyName::Back => {
-                        display.stack_view.xyzt[0] = 0.0;   
-
-                        info!("In the process of Back key in calculating state");
-                        // calculate.process_calculate_key(key);
-                    },
-                    // KeyName ::Enter => {
-                    //     display.stack_view.push();
-                    //     info!("In the process of the Enter key in calculating state");
-                    //     // calculate.process_calculate_key(key);
-                    // },
-                    KeyName::Enter => {
-                        let x = line_edit.line.parse::<f64>().unwrap();
-                        display.stack_view.push_number(x);
-                    },
-                    KeyName::Plus => {
-                        display.stack_view.binary_op(KeyName::Plus);
-                    }
-                    KeyName::Minus => {
-                        display.stack_view.binary_op(KeyName::Minus);
-                    }
-                    KeyName::Multiply => {
-                        display.stack_view.binary_op(KeyName::Multiply);
-                    }
-                    KeyName::Divide => {
-                        display.stack_view.binary_op(KeyName::Divide);
-                    }
-                    _ => {info!("\t\tI don't yet know how to process {}", key)},
-                }
-                
-                display.update_stack_display(None);
-                info!("End of state calculating");
-
-            },
+        if key == KeyName::OnOff {
+            display.set_on(!display.is_on());
+            continue;
         }
-        previous_state = machine_state;
-        info!("end of match machine_state in main");
+
+        if state != State::Entry {             
+            if ENTER_AND_EDIT_ENTRY_MODE.contains(key) {
+                state = State::Entry;
+                Stack::push_x();
+                display.update_stack_display(None);
+
+                pico_led.set_level(Level::High);
+                line_edit.clear();
+
+                info!(">>>>  We're going to start number entry with {}",key);
+            }
+        }
+
+        // Next: hitting anything stops entry, but now I need to take action
+        // according to what is pressed. For example, Enter would push X,
+        // duplicating it into Y 
+
+        if state == State::Entry {
+            if WORK_IN_ENTRY_MODE.contains(key) {
+                line_edit.process_number_keys(key);
+                display.update_stack_display(line_edit.get_entry_line().into());
+            } else {
+                info!("Leaving entry mode");
+                state = State::Calculating;
+                pico_led.set_level(Level::Low);
+                let line = line_edit.value();
+
+                if line.is_some(){
+                    Stack::set_x(line.unwrap());                    // Unwrap onto stack
+                    stack::set_lastx(line.unwrap());            // Unwrap into last_x as well
+                    display.update_stack_display(None);
+                }
+            }
+        }
+
+        if state == State::Calculating{    
+            if BINARY_OPERATOR_KEYS.contains(key){
+                calculate.process_binary_operator(key);
+            } else if UNARY_OPERATOR_KEYS.contains(key){
+                calculate.process_unary_operator(key);
+            } else if OTHER_OPERATOR_KEYS.contains(key){
+                calculate.process_other_key(key)
+            } else if key == KeyName::Enter{
+                // let s = Stack::get_all();
+                // info!("stack: x = {}, y = {}, z = {}, t = {}", s.0, s.1, s.2, s.3 );
+                Stack::push_x();
+                display.update_stack_display(None);
+            } else if key == KeyName::Orange{
+                info!("key is Orange: about to call usd in main --------- MIGHT BE ISSUE HERE");
+                // display.set_shift(orange_shift_active);
+                display.update_stack_display(None);
+            } else {
+                info!("Key: {} is not implemented yet", key)
+            }
+            display.update_stack_display(None);
+        }
     }
+        
 }
+        

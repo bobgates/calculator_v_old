@@ -2,20 +2,9 @@
 //! when the calculator is in edit mode. It works exclusively with characters
 //! and strings except when asked to return the value as a number
 
-// use core::{f64, num};
-// use core::fmt::Write;
-// use core::{fmt, result};
-// use core::{error::Error, result};
+
 use defmt::{info};//, 
-// use defmt::Format;
-
-// use heapless::Format;
 use heapless::String;
-
-
-
-// use crate::keyboard::Keyboard;
-// use crate::keyboard::{ENTER_AND_EDIT_ENTRY_MODE, WORK_IN_ENTRY_MODE};
 use crate::keyboard::KeyName;
 
 
@@ -45,99 +34,93 @@ pub const EDIT_LENGTH: usize = 22;      // Two spare characters if there are a c
 */
 
 #[derive(Debug)]
-pub struct LineEdit{ 
+pub struct LineEdit {
     pub line: String<EDIT_LENGTH>
-
 }
 
-impl LineEdit{//<'_>{
+// pub enum ResultValue{
+//     Float(f64),
+//     Str(String<EDIT_LENGTH>),
+// }
+
+impl LineEdit{
     pub fn new()->LineEdit{ 
         let line = String::<EDIT_LENGTH>::new(); 
         LineEdit {  /*state,*/ line}
     }
 
-
     pub fn get_entry_line(&self)->String<EDIT_LENGTH>{
         return self.line.clone();
     }
 
+    pub fn value(&self)->Option<f64>{
+        let res   = self.line.parse::<f64>();
+        res.ok()
+    }
+
+
     pub fn clear(&mut self){
         info!("_________________ clearing line in line.edit");
-        self.line = String::<EDIT_LENGTH>::new();
+        self.line.clear();// = String::<EDIT_LENGTH>::new();
 
     }
 
     // Only called in Entry mode, so we know that the key is a number 
-    // or a decimal point or E or +/-
-    pub fn process_number_keys(&mut self, key: KeyName)->Option<String<EDIT_LENGTH>>{ 
-// info!("In process_number_keys***************************************************************** ");
-        match key{
-            KeyName::Enter => {
-                for c in self.line.chars() {
-                    info!("     pnk: in Enter: line char: {}", c);
-                }
-                if self.line.chars().last()==Some('E'){
-                    info!("     pnk: line ends with E, so adding a 0");
-                    self.line.push('0').unwrap();
-                }
-                let result = self.line.parse::<f64>();
-                if result.is_ok() {
-                    let a = result.unwrap();
-                    info!("    pnk: result is ok, parsed value: {}", a);
-
-                    return Some(self.line.clone());
-                } else {
-                    info!("    pnk: result is NOT ok");
-                    for c in self.line.chars() {
-                        info!("****** process_number_keys: line char: {}", c);
-                    }
-                    let mut error = String::<EDIT_LENGTH>::new();
-                    error.push_str("Bad num in input").unwrap();
-                    return None;
-                }
-        
-            },                          //----------------------------**************************************** WORK HERE
+    // or a decimal point or E or +/-, or Enter or Backspace. Returns
+    // a string
+    pub fn process_number_keys(&mut self, key: KeyName)->String<EDIT_LENGTH> { 
+        info!("Line edit: Entered process_number_keys with {}", key);
+        match key{         
             KeyName::Back => 
                 if self.line.len()>1 {
                     info!("popping a character from the line");
                     self.line.pop();
-                } else {                                                        // !todo else..
+                } else {                                                        
                     self.line.pop();
                     let _ = self.line.push('0');                               // !todo - put current format of zero into self.line
-                    let _ = self.line.push('.');                               // !todo - put current format of zero into self.line
-                    let _ = self.line.push('0');                               // !todo - put current format of zero into self.line
-                    let _ = self.line.push('0');                               // !todo - put current format of zero into self.line
+                    let _ = self.line.push('.');                               // needs a counter based on the current number format.
+                    let _ = self.line.push('0');                               
+                    let _ = self.line.push('0');                               
                 },
             KeyName::E => if !self.line.contains('E') {                // Stops two E's being entered
-                                if self.line.len()<EDIT_LENGTH{         
-                                let _ = self.line.push('E');
+                // if self.line.len()<EDIT_LENGTH{         
+                //                 let _ = self.line.push('E');
+                if self.line.len()==0 {
+                    let _ = self.line.push('1');
+                }
+                if self.line.len()<EDIT_LENGTH{         
+                    let _ = self.line.push('E');
                 }
             },
-            KeyName::PlusMinus => if self.line.contains('E') {       // If we're before the E, make that +-
-                if let Some(index) = self.line.find('E'){
-                    if self.line.len()>(index+1) && self.line.len()<EDIT_LENGTH {
-                        if self.line.as_bytes()[index+1]==b'-'{
-                            self.line.remove(index+1);
-                        } else {
-                            if self.line.len()==(index+1){
-                                let _ =self.line.insert(index+1, '-');
+            KeyName::PlusMinus =>  {       // If there's an E, change sign of what follows
+                if let Some(e_pos) = self.line.find('E'){               // Then make first character - or nothing
+                    info!("e_pos: {} line.len: {}", e_pos, self.line.len());     //works
+                    // If there's an E, change sign of what follows
+                    if e_pos+1 == self.line.len() {        // If E is last character, then put a minus after it
+                        if self.line.len()<EDIT_LENGTH{
+                            let _ =self.line.push('-');
+                        }
+                    } else if e_pos+1 < self.line.len() {  // If E is last character, then put a minus after it
+                       info!("something after E, so change sign of that");
+                        if self.line.as_bytes()[e_pos+1]==b'-' {  // If there's a minus after the E, remove it
+                            self.line.remove(e_pos+1);
+                            info!("minus after E");
+                        } else {                                        // If there's no minus after the E, put one there
+                            info!("add minus after E");
+                            if self.line.len()<EDIT_LENGTH{
+                                let _ =self.line.insert(e_pos+1,'-');
                             }
                         }
-                    } else {                        // No E yet, so put minus at begining of number
-                        if self.line.len()==(index+1){
-                            let _ =self.line.push_str("-");
-                        }
                     }
+
                 } else { // Deal with the case of the mantissa being - or not -
                     if self.line.chars().nth(0) == Some('-'){
-                        let _a: String<20> = self.line.chars().skip(1).collect();
-                    } else {
-                        if self.line.len()<EDIT_LENGTH{
+                        self.line.remove(0);
+                        // let mut chars = self.line.chars();
+                    } else if self.line.len()<EDIT_LENGTH{
                             let _ =self.line.insert(0,'-');
-                            
                         } else {
                             info!("In KeyName::PlusMinus, last line, shouldn't have got here.")
-                        }
                     }
                 }
             }, 
@@ -160,15 +143,12 @@ impl LineEdit{//<'_>{
             KeyName::Number9 => if self.line.len() < EDIT_LENGTH {self.line.push('9').unwrap()},
 
             _ => (), //todo!()
-        };//} else {};
+        };
+                
         for c in self.line.chars() {
-            info!("process_number_keys: line char: {}", c);
-        }
-        
-        // let result = self.line.parse::<f64>();
-        // result.ok()      
-
-        Some(self.line.clone())
+            info!("line_edit::process_number_keys: line char: {}", c);
+        }    
+        self.line.clone()
     }
 
 
